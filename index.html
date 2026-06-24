@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Plan Assistance - AI Study Assistant</title>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="css/style.css?v=14">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <!-- Authentication Fullscreen Overlay -->
+    <div id="auth-container" class="auth-overlay active">
+        <div class="auth-card glass-card">
+            <div class="auth-card-header">
+                <h2>Study Plan Assistance</h2>
+                <p class="auth-card-subtitle">AI Study Planner and Assistant</p>
+                <div class="auth-tabs">
+                    <button class="auth-tab-btn active" id="tab-signin-btn">Sign In</button>
+                    <button class="auth-tab-btn" id="tab-signup-btn">Sign Up</button>
+                </div>
+            </div>
+            
+            <!-- 1. SIGN IN SCREEN -->
+            <div class="auth-form-screen active" id="signin-screen">
+                <form id="signin-form">
+                    <div class="form-group">
+                        <label for="signin-email">Email Address</label>
+                        <input type="email" id="signin-email" required placeholder="name@college.edu">
+                    </div>
+                    <div class="form-group">
+                        <label for="signin-password">Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="signin-password" required placeholder="Enter your password">
+                            <button type="button" class="btn-toggle-password" data-target="signin-password" title="Toggle password visibility">
+                                <i data-lucide="eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="auth-error-msg" id="signin-error"></div>
+                    <button type="submit" class="btn btn-primary w-full">Sign In</button>
+                </form>
+            </div>
+            
+            <!-- 2. SIGN UP SCREEN -->
+            <div class="auth-form-screen" id="signup-screen">
+                <form id="signup-form">
+                    <div class="form-group">
+                        <label for="signup-email">Email Address</label>
+                        <input type="email" id="signup-email" required placeholder="name@college.edu">
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-password">Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="signup-password" required placeholder="Create strong password">
+                            <button type="button" class="btn-toggle-password" data-target="signup-password" title="Toggle password visibility">
+                                <i data-lucide="eye"></i>
+                            </button>
+                        </div>
+                        
+                        <!-- Live Password Strength Constraints checklist -->
+                        <div class="password-constraints-checklist">
+                            <div class="constraint-item" id="req-length">
+                                <i data-lucide="circle"></i> At least 8 characters
+                            </div>
+                            <div class="constraint-item" id="req-upper">
+                                <i data-lucide="circle"></i> At least 1 uppercase letter
+                            </div>
+                            <div class="constraint-item" id="req-lower">
+                                <i data-lucide="circle"></i> At least 1 lowercase letter
+                            </div>
+                            <div class="constraint-item" id="req-number">
+                                <i data-lucide="circle"></i> At least 1 number
+                            </div>
+                            <div class="constraint-item" id="req-special">
+                                <i data-lucide="circle"></i> At least 1 special character (@$!%*?&)
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-confirm-password">Confirm Password</label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="signup-confirm-password" required placeholder="Confirm your password">
+                            <button type="button" class="btn-toggle-password" data-target="signup-confirm-password" title="Toggle password visibility">
+                                <i data-lucide="eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="auth-error-msg" id="signup-error"></div>
+                    <button type="submit" class="btn btn-primary w-full" id="btn-signup-submit" disabled>Sign Up</button>
+                </form>
+            </div>
+            
+            <!-- 3. OTP VERIFICATION SCREEN -->
+            <div class="auth-form-screen" id="otp-screen">
+                <div class="otp-intro text-center mb-3">
+                    <i data-lucide="mail-check" class="otp-icon mb-2"></i>
+                    <h3>Email Verification</h3>
+                    <p class="text-sm text-muted">A verification code (simulated OTP) has been sent to your email.</p>
+                </div>
+                <form id="otp-form">
+                    <div class="form-group text-center">
+                        <label for="otp-code">Enter 4-Digit Verification Code</label>
+                        <input type="text" id="otp-code" required maxlength="4" pattern="\d{4}" class="otp-input-field" placeholder="0000" autocomplete="off">
+                    </div>
+                    <div class="auth-error-msg" id="otp-error"></div>
+                    <button type="submit" class="btn btn-primary w-full">Verify Code</button>
+                    <button type="button" class="btn btn-text btn-sm w-full mt-3" id="btn-otp-back">Back to Sign Up</button>
+                </form>
+            </div>
+
+            <!-- 4. ONBOARDING SCREEN -->
+            <div class="auth-form-screen" id="onboarding-screen">
+                <div class="onboarding-header text-center mb-4">
+                    <h3>Customize Your Study Plan</h3>
+                    <p class="text-sm text-muted">Tailor your subjects to match your academic level.</p>
+                </div>
+                
+                <div class="onboarding-steps">
+                    <!-- Step 1: Education Level Selection -->
+                    <div class="onboarding-step active" id="onboard-step-1">
+                        <label class="form-label text-center mb-3 d-block font-semibold" style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">Select your education level:</label>
+                        <div class="onboard-options-grid">
+                            <button type="button" class="btn-onboard-card" id="onboard-level-school">
+                                <i data-lucide="book-open"></i>
+                                <span>School Student</span>
+                            </button>
+                            <button type="button" class="btn-onboard-card" id="onboard-level-college">
+                                <i data-lucide="graduation-cap"></i>
+                                <span>College Student</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 2: College Stream Selection -->
+                    <div class="onboarding-step" id="onboard-step-2" style="display: none;">
+                        <label class="form-label text-center mb-3 d-block font-semibold" style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">Select your major / stream:</label>
+                        <div class="onboard-options-grid cols-2">
+                            <button type="button" class="btn-onboard-card" id="onboard-stream-engineering">
+                                <i data-lucide="terminal"></i>
+                                <span>Engineering</span>
+                            </button>
+                            <button type="button" class="btn-onboard-card" id="onboard-stream-medical">
+                                <i data-lucide="activity"></i>
+                                <span>Medical</span>
+                            </button>
+                            <button type="button" class="btn-onboard-card" id="onboard-stream-arts">
+                                <i data-lucide="palette"></i>
+                                <span>Arts & Sciences</span>
+                            </button>
+                            <button type="button" class="btn-onboard-card" id="onboard-stream-other">
+                                <i data-lucide="sparkles"></i>
+                                <span>Other Fields</span>
+                            </button>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm w-full mt-4" id="btn-onboard-back-to-1">Back</button>
+                    </div>
+                    
+                    <!-- Step 3: Subject Selection Checklist -->
+                    <div class="onboarding-step" id="onboard-step-3" style="display: none;">
+                        <label class="form-label text-center mb-3 d-block font-semibold" style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">Select subjects you want to track:</label>
+                        <div class="onboard-subjects-checklist" id="onboard-subjects-container">
+                            <!-- Populated dynamically via JavaScript -->
+                        </div>
+                        <div class="auth-error-msg" id="onboard-error"></div>
+                        <button type="button" class="btn btn-primary w-full mt-3" id="btn-onboard-finish" disabled>Finish Setup & Start</button>
+                        <button type="button" class="btn btn-secondary btn-sm w-full mt-2" id="btn-onboard-back-to-prev">Back</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Simulated Toast Container for Email notifications -->
+    <div id="simulation-toast-container"></div>
+
+    <div class="app-container" style="display: none;">
+        <!-- Consolidated Navigation Header -->
+        <header class="app-header">
+            <div class="header-brand">
+                <div class="brand-logo">
+                    <i data-lucide="sparkles" class="logo-icon"></i>
+                </div>
+                <span class="brand-name">Study Plan Assistance</span>
+            </div>
+            
+            <nav class="header-menu">
+                <a href="#dashboard" class="menu-item active" data-target="dashboard-section">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#notes" class="menu-item" data-target="notes-section">
+                    <i data-lucide="file-text"></i>
+                    <span>Notes Manager</span>
+                </a>
+                <a href="#flashcards" class="menu-item" data-target="flashcards-section">
+                    <i data-lucide="layers"></i>
+                    <span>Flashcards</span>
+                </a>
+                <a href="#quizzes" class="menu-item" data-target="quizzes-section">
+                    <i data-lucide="trophy"></i>
+                    <span>Quiz Generator</span>
+                </a>
+                <a href="#planner" class="menu-item" data-target="planner-section">
+                    <i data-lucide="calendar"></i>
+                    <span>Study Planner</span>
+                </a>
+            </nav>
+            
+            <div class="header-meta">
+                <div class="quick-stats">
+                    <div class="quick-stat-item">
+                        <i data-lucide="clock" class="stat-icon-solid purple"></i>
+                        <div class="stat-text">
+                            <span class="stat-val" id="header-study-time">0h</span>
+                            <span class="stat-label">Study Time</span>
+                        </div>
+                    </div>
+                    <div class="quick-stat-item">
+                        <i data-lucide="check-circle" class="stat-icon-solid green"></i>
+                        <div class="stat-text">
+                            <span class="stat-val" id="header-tasks-done">0/0</span>
+                            <span class="stat-label">Goals Done</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="user-profile">
+                    <div class="avatar" id="header-avatar">S</div>
+                    <div class="user-info">
+                        <span class="username" id="header-username">Scholar</span>
+                        <span class="role" id="header-user-role">Free Account</span>
+                    </div>
+                </div>
+                
+                <button class="btn btn-sm" id="btn-upgrade-premium" onclick="this.style.opacity='0.5'; document.getElementById('premium-modal').classList.add('active')" style="margin-left: 10px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; font-size: 11px; padding: 6px 12px; display: none;">
+                    <i data-lucide="sparkles" style="width: 12px; height: 12px; margin-right: 4px; display: inline-block; vertical-align: middle;"></i>Go Premium
+                </button>
+                
+                <button class="btn btn-secondary btn-icon-only" id="btn-logout" title="Log Out" style="margin-left: 10px;">
+                    <i data-lucide="log-out"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Scrollable Content Viewport -->
+            <div class="viewport">
+                
+                <!-- 1. DASHBOARD SECTION -->
+                <section id="dashboard-section" class="page-section active">
+                    <!-- Dashboard Page Title -->
+                    <div class="page-header-intro">
+                        <h1 id="greeting">Welcome back, Scholar!</h1>
+                        <p class="subtitle" id="current-date">Thursday, June 18, 2026</p>
+                    </div>
+                    <div class="dashboard-grid">
+                        <!-- Stats Summary Cards -->
+                        <div class="dashboard-row stats-row">
+                            <div class="glass-card stat-card">
+                                <div class="stat-card-header">
+                                    <span class="card-label">Total Notes</span>
+                                    <div class="icon-wrapper blue"><i data-lucide="file-text"></i></div>
+                                </div>
+                                <div class="stat-card-body">
+                                    <h3 id="dash-total-notes">0</h3>
+                                    <span class="trend positive"><i data-lucide="trending-up"></i> Saved in LocalStorage</span>
+                                </div>
+                            </div>
+                            <div class="glass-card stat-card">
+                                <div class="stat-card-header">
+                                    <span class="card-label">Flashcards</span>
+                                    <div class="icon-wrapper violet"><i data-lucide="layers"></i></div>
+                                </div>
+                                <div class="stat-card-body">
+                                    <h3 id="dash-total-cards">0</h3>
+                                    <span class="trend positive"><i data-lucide="smile"></i> Perfect for revision</span>
+                                </div>
+                            </div>
+                            <div class="glass-card stat-card">
+                                <div class="stat-card-header">
+                                    <span class="card-label">Average Score</span>
+                                    <div class="icon-wrapper yellow"><i data-lucide="award"></i></div>
+                                </div>
+                                <div class="stat-card-body">
+                                    <h3 id="dash-avg-quiz">N/A</h3>
+                                    <span class="trend" id="dash-quiz-taken">0 quizzes taken</span>
+                                </div>
+                            </div>
+                            <div class="glass-card stat-card">
+                                <div class="stat-card-header">
+                                    <span class="card-label">Study Tasks</span>
+                                    <div class="icon-wrapper green"><i data-lucide="check-square"></i></div>
+                                </div>
+                                <div class="stat-card-body">
+                                    <h3 id="dash-completion-rate">0%</h3>
+                                    <span class="trend text-muted" id="dash-tasks-ratio">0 of 0 completed</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Progress & Subjects Row -->
+                        <div class="dashboard-row cols-2">
+                            <!-- Left: Subjects Progress -->
+                            <div class="glass-card main-dash-card">
+                                <div class="card-header">
+                                    <h2>Subject Overview</h2>
+                                    <span class="subtitle">Dynamic Subject Tracker</span>
+                                </div>
+                                <div class="subjects-list" id="subjects-list-container">
+                                    <!-- Dynamic subjects will be injected here -->
+                                </div>
+                            </div>
+                            
+                            <!-- Right: Recent Activity / Notes -->
+                            <div class="glass-card main-dash-card">
+                                <div class="card-header">
+                                    <h2>Recent Notes</h2>
+                                    <button class="btn btn-text btn-icon-only" id="dash-view-all-notes" title="View All Notes">
+                                        <i data-lucide="arrow-right"></i>
+                                    </button>
+                                </div>
+                                <div class="recent-notes-list" id="recent-notes-container">
+                                    <!-- Dynamic notes will be injected here -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Row: Study Planner Snapshot -->
+                        <div class="dashboard-row">
+                            <div class="glass-card main-dash-card">
+                                <div class="card-header flex-header">
+                                    <div>
+                                        <h2>Today's Focus</h2>
+                                        <span class="subtitle">Outstanding items in study planner</span>
+                                    </div>
+                                    <button class="btn btn-secondary btn-sm" id="dash-go-to-planner">
+                                        <i data-lucide="plus"></i> Add Goal
+                                    </button>
+                                </div>
+                                <div class="planner-snapshot-list" id="planner-snapshot-container">
+                                    <!-- Dynamic tasks injected here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. NOTES SECTION -->
+                <section id="notes-section" class="page-section">
+                    <!-- Notes Page Title -->
+                    <div class="page-header-intro">
+                        <h1>Notes Manager</h1>
+                        <p class="subtitle">Organize, edit, and search your personalized study notes</p>
+                    </div>
+                    <div class="section-header-bar">
+                        <div class="search-box-wrapper">
+                            <i data-lucide="search" class="search-icon"></i>
+                            <input type="text" id="notes-search-input" placeholder="Search by title, body content, or tag...">
+                        </div>
+                        <button class="btn btn-primary" id="btn-create-note-modal">
+                            <i data-lucide="plus"></i> Create Note
+                        </button>
+                    </div>
+                    
+                    <div class="notes-grid" id="notes-grid-container">
+                        <!-- Dynamic notes cards will be rendered here -->
+                    </div>
+                </section>
+
+                <!-- 3. FLASHCARDS SECTION -->
+                <section id="flashcards-section" class="page-section">
+                    <!-- Flashcards Page Title -->
+                    <div class="page-header-intro">
+                        <h1>Flashcards</h1>
+                        <p class="subtitle">Revise concepts and flip cards to test recall</p>
+                    </div>
+                    <div class="flashcards-layout">
+                        <!-- Left sidebar: categories & create -->
+                        <div class="flashcards-sidebar">
+                            <button class="btn btn-primary w-full" id="btn-create-flashcard-modal">
+                                <i data-lucide="plus"></i> Add Card
+                            </button>
+                            <div class="category-menu-wrapper">
+                                <h3>Subjects</h3>
+                                <div class="category-list" id="flashcard-categories">
+                                    <!-- Categories populated dynamically -->
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Right pane: Flashcard Deck View -->
+                        <div class="flashcards-deck-view">
+                            <div class="deck-stats">
+                                <span class="deck-name" id="current-deck-name">All Subjects</span>
+                                <span class="deck-counter" id="deck-card-counter">0 of 0</span>
+                            </div>
+
+                            <div class="flashcard-container" id="active-flashcard-container">
+                                <div class="flashcard" id="main-flashcard">
+                                    <div class="flashcard-face flashcard-front">
+                                        <div class="card-subject-tag" id="flashcard-subject-front">SUBJECT</div>
+                                        <p class="card-text" id="flashcard-text-front">Click "Add Card" to create your first flashcard!</p>
+                                        <span class="card-hint"><i data-lucide="rotate-3d"></i> Click card to flip</span>
+                                    </div>
+                                    <div class="flashcard-face flashcard-back">
+                                        <div class="card-subject-tag" id="flashcard-subject-back">SUBJECT</div>
+                                        <p class="card-text" id="flashcard-text-back">Your answer details will appear on the back.</p>
+                                        <span class="card-hint"><i data-lucide="rotate-3d"></i> Click card to flip</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="deck-navigation">
+                                <button class="btn btn-secondary btn-circle" id="btn-prev-card" title="Previous Card">
+                                    <i data-lucide="chevron-left"></i>
+                                </button>
+                                <div class="deck-status-chips">
+                                    <button class="btn btn-chip btn-wrong" id="btn-study-again">
+                                        <i data-lucide="x"></i> Still Learning
+                                    </button>
+                                    <button class="btn btn-chip btn-correct" id="btn-mark-known">
+                                        <i data-lucide="check"></i> Mastered
+                                    </button>
+                                </div>
+                                <button class="btn btn-secondary btn-circle" id="btn-next-card" title="Next Card">
+                                    <i data-lucide="chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. QUIZZES SECTION -->
+                <section id="quizzes-section" class="page-section">
+                    <!-- Screen A: Quiz Selector -->
+                    <div id="quiz-select-screen" class="quiz-screen active">
+                        <!-- Quizzes Page Title -->
+                        <div class="page-header-intro">
+                            <h1>Quiz Generator</h1>
+                            <p class="subtitle">Challenge yourself and test your subject knowledge</p>
+                        </div>
+                        <div class="section-intro">
+                            <h2>Select a Quiz</h2>
+                            <p class="text-muted">Test your knowledge across various disciplines. Keep track of high scores locally!</p>
+                        </div>
+                        <div class="quiz-grid" id="quizzes-grid-container">
+                            <!-- Quizzes loaded dynamically -->
+                        </div>
+
+                        <!-- Premium Custom Quiz Creator Section -->
+                        <div class="glass-card quiz-creator-card" id="quiz-creator-container" style="margin-top: 40px; padding: 24px; position: relative;">
+                            <!-- Free overlay warning -->
+                            <div id="quiz-creator-overlay" style="position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(4px); z-index: 10; border-radius: var(--radius-lg); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;">
+                                <i data-lucide="lock" style="width: 32px; height: 32px; color: #d97706; margin-bottom: 8px;"></i>
+                                <h4 style="font-weight: 700; color: var(--text-primary);">Premium Custom Quiz Creator</h4>
+                                <p style="font-size: 12px; color: var(--text-muted); max-width: 320px; margin-bottom: 12px;">Create your own multiple-choice revision quizzes to challenge your learning!</p>
+                                <button type="button" class="btn btn-primary btn-sm" id="btn-creator-unlock" style="background: linear-gradient(135deg, #f59e0b, #d97706); border: none;">Unlock Custom Quizzes</button>
+                            </div>
+                            
+                            <!-- Creator Form Content -->
+                            <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                                <i data-lucide="sparkles" style="color: #f59e0b; width: 18px; height: 18px;"></i> Create Custom Quiz
+                            </h3>
+                            <form id="quiz-creator-form">
+                                <div class="form-group-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="creator-quiz-title">Quiz Title</label>
+                                        <input type="text" id="creator-quiz-title" required placeholder="e.g., Chemistry Midterm Review" style="width:100%;">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="creator-quiz-subject">Subject</label>
+                                        <select id="creator-quiz-subject" required style="width:100%;">
+                                            <!-- Dynamically populated subjects -->
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <div id="creator-questions-list" style="margin-top: 12px; display: flex; flex-direction: column; gap: 16px;">
+                                    <!-- Dynamic Question Input Rows -->
+                                </div>
+                                
+                                <div style="display: flex; gap: 12px; margin-top: 20px;">
+                                    <button type="button" class="btn btn-secondary btn-sm" id="btn-creator-add-question">
+                                        <i data-lucide="plus"></i> Add Question
+                                    </button>
+                                    <button type="submit" class="btn btn-primary btn-sm" id="btn-creator-save-quiz">
+                                        Save Quiz
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Screen B: Quiz Active Playing Area -->
+                    <div id="quiz-play-screen" class="quiz-screen">
+                        <div class="glass-card quiz-container-card">
+                            <div class="quiz-play-header">
+                                <button class="btn btn-text btn-sm" id="btn-quit-quiz">
+                                    <i data-lucide="arrow-left"></i> Quit Quiz
+                                </button>
+                                <div class="quiz-timer" id="quiz-timer-box">
+                                    <i data-lucide="clock"></i> <span id="quiz-timer-text">20s</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Progress Bar -->
+                            <div class="quiz-progress-bar-container">
+                                <div class="quiz-progress-bar-fill" id="quiz-progress-fill" style="width: 0%;"></div>
+                            </div>
+                            <div class="quiz-progress-label">
+                                <span id="quiz-question-counter">Question 1 of 10</span>
+                                <span id="quiz-score-indicator">Score: 0</span>
+                            </div>
+
+                            <div class="quiz-question-body">
+                                <h2 id="quiz-question-text">Question content goes here?</h2>
+                            </div>
+
+                            <div class="quiz-options-list" id="quiz-options-container">
+                                <!-- Option buttons will be dynamically rendered here -->
+                            </div>
+
+                            <div class="quiz-play-footer">
+                                <div class="quiz-answer-feedback" id="quiz-feedback-box">
+                                    <!-- Green/Red feedback banner -->
+                                </div>
+                                <button class="btn btn-primary" id="btn-next-question" style="display: none;">
+                                    Next Question <i data-lucide="arrow-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Screen C: Quiz Results -->
+                    <div id="quiz-result-screen" class="quiz-screen">
+                        <div class="glass-card quiz-result-card">
+                            <div class="result-badge-wrapper">
+                                <i data-lucide="trophy" class="result-trophy-icon"></i>
+                            </div>
+                            <h2 class="result-heading">Quiz Completed!</h2>
+                            <p class="result-sub">Here is how you performed on <strong id="result-quiz-title">JavaScript Basics</strong>:</p>
+                            
+                            <div class="result-metrics">
+                                <div class="metric-box">
+                                    <span class="metric-val" id="result-percentage">0%</span>
+                                    <span class="metric-lbl">Accuracy</span>
+                                </div>
+                                <div class="metric-box border-left">
+                                    <span class="metric-val" id="result-score-ratio">0/0</span>
+                                    <span class="metric-lbl">Correct Answers</span>
+                                </div>
+                            </div>
+
+                            <div class="performance-message" id="result-performance-text">
+                                Good job! Keep practicing to master this subject.
+                            </div>
+
+                            <div class="result-actions">
+                                <button class="btn btn-primary" id="btn-restart-quiz">Retry Quiz</button>
+                                <button class="btn btn-secondary" id="btn-back-to-quizzes">All Quizzes</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. PLANNER SECTION -->
+                <section id="planner-section" class="page-section">
+                    <!-- Planner Page Title -->
+                    <div class="page-header-intro">
+                        <h1>Study Planner</h1>
+                        <p class="subtitle">Create and track your learning objectives</p>
+                    </div>
+                    <div class="planner-layout">
+                        <!-- Add goal / statistics side -->
+                        <div class="planner-form-side">
+                            <div class="glass-card form-card">
+                                <h3>Add Study Goal</h3>
+                                <form id="planner-add-form">
+                                    <div class="form-group">
+                                        <label for="planner-task-title">Goal / Task Description</label>
+                                        <input type="text" id="planner-task-title" required placeholder="e.g., Read Physics Chapter 3">
+                                    </div>
+                                    <div class="form-group-row">
+                                        <div class="form-group">
+                                            <label for="planner-task-subject">Subject</label>
+                                            <select id="planner-task-subject">
+                                                <option value="Discrete Mathematics">Discrete Mathematics</option>
+                                                <option value="Applied Physics">Applied Physics</option>
+                                                <option value="Cell Biology">Cell Biology</option>
+                                                <option value="Technical Writing">Technical Writing</option>
+                                                <option value="Software Engineering">Software Engineering</option>
+                                                <option value="Other">Other</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="planner-task-priority">Priority</label>
+                                            <select id="planner-task-priority">
+                                                <option value="low">Low</option>
+                                                <option value="medium" selected>Medium</option>
+                                                <option value="high">High</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="planner-task-date">Target Date</label>
+                                        <input type="date" id="planner-task-date" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-full">
+                                        <i data-lucide="plus"></i> Add to Study Plan
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="glass-card progress-summary-card">
+                                <h3>Planner Progress</h3>
+                                <div class="progress-ring-wrapper">
+                                    <svg class="progress-ring-svg" width="120" height="120">
+                                        <circle class="progress-ring-bg" stroke="rgba(0,0,0,0.06)" stroke-width="8" fill="transparent" r="50" cx="60" cy="60"/>
+                                        <circle class="progress-ring-bar" id="planner-progress-ring" stroke="var(--primary)" stroke-width="8" fill="transparent" r="50" cx="60" cy="60"/>
+                                    </svg>
+                                    <div class="progress-ring-value" id="planner-progress-percent">0%</div>
+                                </div>
+                                <p class="text-center text-muted text-sm mt-3" id="planner-tasks-ratio-label">0 of 0 tasks completed</p>
+                            </div>
+                        </div>
+
+                        <!-- Active tasks list side -->
+                        <div class="planner-list-side">
+                            <div class="glass-card list-card">
+                                <div class="list-card-header">
+                                    <h2>Your Study Goals</h2>
+                                    <div class="list-filters">
+                                        <button class="btn-filter active" data-filter="all">All</button>
+                                        <button class="btn-filter" data-filter="pending">Pending</button>
+                                        <button class="btn-filter" data-filter="completed">Completed</button>
+                                    </div>
+                                </div>
+                                <div class="planner-items-list" id="planner-items-container">
+                                    <!-- Study goal items injected dynamically -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- GLOBAL MODALS -->
+
+    <!-- Note Modal (Create & Edit) -->
+    <div class="modal" id="note-modal">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card">
+            <div class="modal-header">
+                <h3 id="note-modal-title">Create New Note</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="note-modal-form">
+                <input type="hidden" id="note-edit-id">
+                <div class="form-group">
+                    <label for="note-title">Title</label>
+                    <input type="text" id="note-title" required placeholder="e.g., Newton's Laws of Motion">
+                </div>
+                <div class="form-group-row">
+                    <div class="form-group">
+                        <label for="note-subject">Subject</label>
+                        <select id="note-subject" required>
+                            <option value="Discrete Mathematics">Discrete Mathematics</option>
+                            <option value="Applied Physics">Applied Physics</option>
+                            <option value="Cell Biology">Cell Biology</option>
+                            <option value="Technical Writing">Technical Writing</option>
+                            <option value="Software Engineering">Software Engineering</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="note-tags">Tags (comma separated)</label>
+                        <input type="text" id="note-tags" placeholder="e.g., mechanics, newton, physics">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="note-content">Note Content</label>
+                    <textarea id="note-content" required rows="10" placeholder="Type or paste your study notes here..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-close-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btn-save-note">Save Note</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Flashcard Modal (Create) -->
+    <div class="modal" id="flashcard-modal">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card">
+            <div class="modal-header">
+                <h3>Create Flashcard</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="flashcard-modal-form">
+                <div class="form-group">
+                    <label for="card-subject">Subject / Category</label>
+                    <select id="card-subject" required>
+                        <option value="Discrete Mathematics">Discrete Mathematics</option>
+                        <option value="Applied Physics">Applied Physics</option>
+                        <option value="Cell Biology">Cell Biology</option>
+                        <option value="Technical Writing">Technical Writing</option>
+                        <option value="Software Engineering">Software Engineering</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="card-question">Front Side (Question)</label>
+                    <textarea id="card-question" required rows="3" placeholder="Enter study question..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="card-answer">Back Side (Answer)</label>
+                    <textarea id="card-answer" required rows="3" placeholder="Enter answer details..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-close-modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Flashcard</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- View Note Modal (Read-only Detail view) -->
+    <div class="modal" id="view-note-modal">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card modal-lg">
+            <div class="modal-header">
+                <div>
+                    <h3 id="view-note-title">Note Title</h3>
+                    <span class="badge" id="view-note-subject">Subject</span>
+                </div>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body scrollable">
+                <div id="view-note-tags-container" class="tags-row mb-3"></div>
+                <div id="view-note-body" class="note-view-body-content">Note content...</div>
+            </div>
+            <div class="modal-footer">
+                <span class="text-xs text-muted" id="view-note-date">Created on ...</span>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-note" title="Copy Note Content">
+                        <i data-lucide="copy" style="width: 14px; height: 14px;"></i> Copy
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-export-note" title="Download Note as .txt">
+                        <i data-lucide="download" style="width: 14px; height: 14px;"></i> Export
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-edit-viewed-note">Edit</button>
+                    <button type="button" class="btn btn-secondary btn-sm btn-close-modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Upgrade Premium Modal -->
+    <div class="modal" id="premium-modal">
+        <div class="modal-backdrop"></div>
+        <div class="modal-container glass-card" style="max-width: 440px; text-align: center; max-height: 95vh; overflow-y: auto;">
+            <div class="modal-header">
+                <h3>Upgrade to Premium</h3>
+                <button class="btn-close-modal" onclick="document.getElementById('premium-modal').classList.remove('active')"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body" style="padding-top: 10px; margin-bottom: 12px;">
+                <i data-lucide="sparkles" style="width: 36px; height: 36px; color: #f59e0b; margin: 4px auto; display: block;"></i>
+                <h4 style="font-size: 15px; font-weight: 700; margin-bottom: 4px;">Unlock Study Plan Assistance Premium</h4>
+                <p class="text-sm text-muted mb-3" style="line-height: 1.5; font-size: 11px;">Get unlimited study goals, copy/export notes, custom quiz generation, and full tracking analytics.</p>
+                <div style="background: rgba(245, 158, 11, 0.08); border-radius: var(--radius-sm); padding: 8px; font-size: 11px; color: #d97706; font-weight: 600; margin-bottom: 12px;">
+                    Special Student Plan: INR 299 for Lifetime Premium!
+                </div>
+
+                <!-- Payment Form Section -->
+                <div class="payment-section" style="text-align: left; border-top: 1px solid var(--glass-border); padding-top: 12px;">
+                    <label class="form-label" style="font-size: 11px; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; display: block;">Select Payment Method:</label>
+                    <div class="auth-tabs" style="margin-bottom: 12px; background: rgba(0, 0, 0, 0.03); padding: 3px; border-radius: var(--radius-sm); display: flex;">
+                        <button type="button" class="auth-tab-btn active" id="tab-payment-card" style="font-size: 11px; padding: 6px; flex: 1;">Credit/Debit Card</button>
+                        <button type="button" class="auth-tab-btn" id="tab-payment-upi" style="font-size: 11px; padding: 6px; flex: 1;">UPI ID / QR Code</button>
+                    </div>
+                    
+                    <!-- Card Payment Form -->
+                    <div id="payment-card-form" class="payment-form-screen active">
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label for="payment-card-name" style="font-size: 10px; font-weight: 600;">Cardholder Name</label>
+                            <input type="text" id="payment-card-name" placeholder="John Doe" style="padding: 8px; font-size: 12px; border-radius: var(--radius-sm);">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label for="payment-card-number" style="font-size: 10px; font-weight: 600;">Card Number</label>
+                            <input type="text" id="payment-card-number" placeholder="4111 2222 3333 4444" maxlength="19" style="padding: 8px; font-size: 12px; border-radius: var(--radius-sm);">
+                        </div>
+                        <div class="form-group-row" style="grid-template-columns: 1fr 1fr; margin-bottom: 8px; display: grid; gap: 8px;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="payment-card-expiry" style="font-size: 10px; font-weight: 600;">Expiry Date</label>
+                                <input type="text" id="payment-card-expiry" placeholder="MM/YY" maxlength="5" style="padding: 8px; font-size: 12px; border-radius: var(--radius-sm);">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="payment-card-cvv" style="font-size: 10px; font-weight: 600;">CVV</label>
+                                <input type="password" id="payment-card-cvv" placeholder="123" maxlength="3" style="padding: 8px; font-size: 12px; border-radius: var(--radius-sm);">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- UPI Payment Form -->
+                    <div id="payment-upi-form" class="payment-form-screen" style="display: none;">
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label for="payment-upi-id" style="font-size: 10px; font-weight: 600;">UPI ID</label>
+                            <input type="text" id="payment-upi-id" placeholder="yourname@upi" style="padding: 8px; font-size: 12px; border-radius: var(--radius-sm);">
+                        </div>
+                        <div class="text-center" style="margin-top: 10px;">
+                            <p style="font-size: 10px; color: var(--text-muted); margin-bottom: 6px;">Or scan mock QR code to pay instantly:</p>
+                            <div style="width: 110px; height: 110px; margin: 0 auto 4px; background: #fff; border: 1px solid var(--glass-border); padding: 4px; display: flex; align-items: center; justify-content: center;">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=upi%3A%2F%2Fpay%3Fpa%3Dharilakshmi%40okaxis%26pn%3DStudyPlanPremium%26am%3D299%26cu%3DINR" alt="UPI QR Code" style="width: 100px; height: 100px;">
+                            </div>
+                            <span style="font-size: 9px; color: #d97706; font-weight: 700;">Scan & Pay INR 299</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Error Box -->
+                    <div id="payment-error-msg" style="color: var(--danger); font-size: 11px; margin-top: 8px; min-height: 16px; font-weight: 600;"></div>
+                    
+                    <!-- Spinner Loading HUD -->
+                    <div id="payment-loading-spinner" style="display: none; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; text-align: center;">
+                        <style>
+                            @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+                        </style>
+                        <div style="width: 16px; height: 16px; border: 2px solid rgba(0,0,0,0.1); border-top-color: #f59e0b; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+                        <span style="font-size: 11px; color: #d97706; font-weight: 600;">Securing payment connection...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content: center; gap: 12px; border-top: 1px solid var(--glass-border); padding-top: 12px;">
+                <button type="button" class="btn btn-secondary btn-close-modal" id="btn-payment-cancel" onclick="document.getElementById('premium-modal').classList.remove('active')">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btn-confirm-upgrade" style="background: linear-gradient(135deg, #f59e0b, #d97706); border: none;">Pay & Upgrade Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Source Files -->
+    <script src="js/app.js?v=14"></script>
+    <script src="js/notes.js?v=14"></script>
+    <script src="js/flashcards.js?v=14"></script>
+    <script src="js/quiz.js?v=14"></script>
+    <script src="js/planner.js?v=14"></script>
+</body>
+</html>
