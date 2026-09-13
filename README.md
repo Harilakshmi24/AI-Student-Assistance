@@ -79,9 +79,7 @@ Database name:
 
 The application uses MySQL for persistent storage.
 
-## 📸 Screenshots
 
-Add application screenshots here.
 
 ## 🔮 Future Enhancements
 
@@ -91,10 +89,3 @@ Add application screenshots here.
 - User authentication
 - Cloud deployment
 
-## 👩‍💻 Author
-
-Your Name
-
-## 📄 License
-
-This project is developed for educational and portfolio purposes.
