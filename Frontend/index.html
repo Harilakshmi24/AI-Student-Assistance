@@ -14,172 +14,10 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
-    <!-- Authentication Fullscreen Overlay -->
-    <div id="auth-container" class="auth-overlay active">
-        <div class="auth-card glass-card">
-            <div class="auth-card-header">
-                <h2>Study Plan Assistance</h2>
-                <p class="auth-card-subtitle">AI Study Planner and Assistant</p>
-                <div class="auth-tabs">
-                    <button class="auth-tab-btn active" id="tab-signin-btn">Sign In</button>
-                    <button class="auth-tab-btn" id="tab-signup-btn">Sign Up</button>
-                </div>
-            </div>
-            
-            <!-- 1. SIGN IN SCREEN -->
-            <div class="auth-form-screen active" id="signin-screen">
-                <form id="signin-form">
-                    <div class="form-group">
-                        <label for="signin-email">Email Address</label>
-                        <input type="email" id="signin-email" required placeholder="name@college.edu">
-                    </div>
-                    <div class="form-group">
-                        <label for="signin-password">Password</label>
-                        <div class="password-input-wrapper">
-                            <input type="password" id="signin-password" required placeholder="Enter your password">
-                            <button type="button" class="btn-toggle-password" data-target="signin-password" title="Toggle password visibility">
-                                <i data-lucide="eye"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="auth-error-msg" id="signin-error"></div>
-                    <button type="submit" class="btn btn-primary w-full">Sign In</button>
-                </form>
-            </div>
-            
-            <!-- 2. SIGN UP SCREEN -->
-            <div class="auth-form-screen" id="signup-screen">
-                <form id="signup-form">
-                    <div class="form-group">
-                        <label for="signup-email">Email Address</label>
-                        <input type="email" id="signup-email" required placeholder="name@college.edu">
-                    </div>
-                    <div class="form-group">
-                        <label for="signup-password">Password</label>
-                        <div class="password-input-wrapper">
-                            <input type="password" id="signup-password" required placeholder="Create strong password">
-                            <button type="button" class="btn-toggle-password" data-target="signup-password" title="Toggle password visibility">
-                                <i data-lucide="eye"></i>
-                            </button>
-                        </div>
-                        
-                        <!-- Live Password Strength Constraints checklist -->
-                        <div class="password-constraints-checklist">
-                            <div class="constraint-item" id="req-length">
-                                <i data-lucide="circle"></i> At least 8 characters
-                            </div>
-                            <div class="constraint-item" id="req-upper">
-                                <i data-lucide="circle"></i> At least 1 uppercase letter
-                            </div>
-                            <div class="constraint-item" id="req-lower">
-                                <i data-lucide="circle"></i> At least 1 lowercase letter
-                            </div>
-                            <div class="constraint-item" id="req-number">
-                                <i data-lucide="circle"></i> At least 1 number
-                            </div>
-                            <div class="constraint-item" id="req-special">
-                                <i data-lucide="circle"></i> At least 1 special character (@$!%*?&)
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="signup-confirm-password">Confirm Password</label>
-                        <div class="password-input-wrapper">
-                            <input type="password" id="signup-confirm-password" required placeholder="Confirm your password">
-                            <button type="button" class="btn-toggle-password" data-target="signup-confirm-password" title="Toggle password visibility">
-                                <i data-lucide="eye"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="auth-error-msg" id="signup-error"></div>
-                    <button type="submit" class="btn btn-primary w-full" id="btn-signup-submit" disabled>Sign Up</button>
-                </form>
-            </div>
-            
-            <!-- 3. OTP VERIFICATION SCREEN -->
-            <div class="auth-form-screen" id="otp-screen">
-                <div class="otp-intro text-center mb-3">
-                    <i data-lucide="mail-check" class="otp-icon mb-2"></i>
-                    <h3>Email Verification</h3>
-                    <p class="text-sm text-muted">A verification code (simulated OTP) has been sent to your email.</p>
-                </div>
-                <form id="otp-form">
-                    <div class="form-group text-center">
-                        <label for="otp-code">Enter 4-Digit Verification Code</label>
-                        <input type="text" id="otp-code" required maxlength="4" pattern="\d{4}" class="otp-input-field" placeholder="0000" autocomplete="off">
-                    </div>
-                    <div class="auth-error-msg" id="otp-error"></div>
-                    <button type="submit" class="btn btn-primary w-full">Verify Code</button>
-                    <button type="button" class="btn btn-text btn-sm w-full mt-3" id="btn-otp-back">Back to Sign Up</button>
-                </form>
-            </div>
-
-            <!-- 4. ONBOARDING SCREEN -->
-            <div class="auth-form-screen" id="onboarding-screen">
-                <div class="onboarding-header text-center mb-4">
-                    <h3>Customize Your Study Plan</h3>
-                    <p class="text-sm text-muted">Tailor your subjects to match your academic level.</p>
-                </div>
-                
-                <div class="onboarding-steps">
-                    <!-- Step 1: Education Level Selection -->
-                    <div class="onboarding-step active" id="onboard-step-1">
-                        <label class="form-label text-center mb-3 d-block font-semibold" style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">Select your education level:</label>
-                        <div class="onboard-options-grid">
-                            <button type="button" class="btn-onboard-card" id="onboard-level-school">
-                                <i data-lucide="book-open"></i>
-                                <span>School Student</span>
-                            </button>
-                            <button type="button" class="btn-onboard-card" id="onboard-level-college">
-                                <i data-lucide="graduation-cap"></i>
-                                <span>College Student</span>
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <!-- Step 2: College Stream Selection -->
-                    <div class="onboarding-step" id="onboard-step-2" style="display: none;">
-                        <label class="form-label text-center mb-3 d-block font-semibold" style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">Select your major / stream:</label>
-                        <div class="onboard-options-grid cols-2">
-                            <button type="button" class="btn-onboard-card" id="onboard-stream-engineering">
-                                <i data-lucide="terminal"></i>
-                                <span>Engineering</span>
-                            </button>
-                            <button type="button" class="btn-onboard-card" id="onboard-stream-medical">
-                                <i data-lucide="activity"></i>
-                                <span>Medical</span>
-                            </button>
-                            <button type="button" class="btn-onboard-card" id="onboard-stream-arts">
-                                <i data-lucide="palette"></i>
-                                <span>Arts & Sciences</span>
-                            </button>
-                            <button type="button" class="btn-onboard-card" id="onboard-stream-other">
-                                <i data-lucide="sparkles"></i>
-                                <span>Other Fields</span>
-                            </button>
-                        </div>
-                        <button type="button" class="btn btn-secondary btn-sm w-full mt-4" id="btn-onboard-back-to-1">Back</button>
-                    </div>
-                    
-                    <!-- Step 3: Subject Selection Checklist -->
-                    <div class="onboarding-step" id="onboard-step-3" style="display: none;">
-                        <label class="form-label text-center mb-3 d-block font-semibold" style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">Select subjects you want to track:</label>
-                        <div class="onboard-subjects-checklist" id="onboard-subjects-container">
-                            <!-- Populated dynamically via JavaScript -->
-                        </div>
-                        <div class="auth-error-msg" id="onboard-error"></div>
-                        <button type="button" class="btn btn-primary w-full mt-3" id="btn-onboard-finish" disabled>Finish Setup & Start</button>
-                        <button type="button" class="btn btn-secondary btn-sm w-full mt-2" id="btn-onboard-back-to-prev">Back</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Simulated Toast Container for Email notifications -->
     <div id="simulation-toast-container"></div>
 
-    <div class="app-container" style="display: none;">
+    <div class="app-container">
         <!-- Consolidated Navigation Header -->
         <header class="app-header">
             <div class="header-brand">
@@ -240,11 +78,7 @@
                 
                 <button class="btn btn-sm" id="btn-upgrade-premium" onclick="this.style.opacity='0.5'; document.getElementById('premium-modal').classList.add('active')" style="margin-left: 10px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; border: none; font-size: 11px; padding: 6px 12px; display: none;">
                     <i data-lucide="sparkles" style="width: 12px; height: 12px; margin-right: 4px; display: inline-block; vertical-align: middle;"></i>Go Premium
-                </button>
                 
-                <button class="btn btn-secondary btn-icon-only" id="btn-logout" title="Log Out" style="margin-left: 10px;">
-                    <i data-lucide="log-out"></i>
-                </button>
             </div>
         </header>
 

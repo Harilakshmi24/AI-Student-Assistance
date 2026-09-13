@@ -3,15 +3,44 @@
    ========================================================================== */
 
 window.PlannerManager = {
-    init() {
-        this.cacheElements();
-        this.bindEvents();
-        this.activeFilter = 'all'; // 'all', 'pending', 'completed'
-        
-        // Default target date to today
-        this.setDefaultDate();
+    async init() {
+    this.cacheElements();
+    this.bindEvents();
+    this.activeFilter = 'all';
+
+    this.setDefaultDate();
+    await this.loadFromBackend();
+},
+
+async loadFromBackend() {
+    try {
+        const response = await fetch('http://localhost:8080/api/planner');
+
+        if (!response.ok) {
+            throw new Error('Failed to load planner tasks');
+        }
+
+        const tasks = await response.json();
+
+        AppStore.planner = tasks.map(task => ({
+            id: Number(task.id),
+            title: task.title,
+            subject: task.subject,
+            priority: task.priority,
+            date: task.date,
+            completed: Boolean(task.completed)
+        }));
+
         this.render();
-    },
+
+        AppStore.updateGlobalMetrics();
+
+
+    } catch (error) {
+        console.error('Error loading planner tasks:', error);
+        alert('Could not connect to Java backend. Please make sure Spring Boot is running on port 8080.');
+    }
+},
     
     cacheElements() {
         // Form Elements
@@ -150,56 +179,151 @@ window.PlannerManager = {
         lucide.createIcons();
     },
     
-    toggleTaskCompletion(id, isCompleted) {
-        const idx = AppStore.planner.findIndex(t => t.id === id);
-        if (idx !== -1) {
-            AppStore.planner[idx].completed = isCompleted;
-            AppStore.notifyChange();
-        }
-    },
-    
-    deleteTask(id) {
-        AppStore.planner = AppStore.planner.filter(t => t.id !== id);
-        AppStore.notifyChange();
-    },
-    
-    addTask() {
-        if (!window.isUserPremium()) {
-            const activeTasksCount = AppStore.planner.filter(t => !t.completed).length;
-            if (activeTasksCount >= 5) {
-                alert("Study Goal Limit Reached: Free accounts are limited to 5 active study goals. Please upgrade to Premium for unlimited goals!");
-                document.getElementById('premium-modal').classList.add('active');
-                return;
-            }
+   async toggleTaskCompletion(id, isCompleted) {
+    const task = AppStore.planner.find(t => Number(t.id) === Number(id));
+
+    if (!task) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`http://localhost:8080/api/planner/${task.id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                title: task.title,
+                subject: task.subject,
+                priority: task.priority,
+                date: task.date,
+                completed: isCompleted
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to update planner task');
         }
 
-        const title = this.inputTitle.value.trim();
-        const subject = this.selectSubject.value;
-        const priority = this.selectPriority.value;
-        const date = this.inputDate.value;
-        
-        const newTask = {
-            id: 'p_' + Date.now(),
-            title,
-            subject,
-            priority,
-            date,
-            completed: false
-        };
-        
-        AppStore.planner.push(newTask);
-        AppStore.notifyChange();
-        
-        // Reset form details
+        const updatedTask = await response.json();
+
+        const index = AppStore.planner.findIndex(
+            t => Number(t.id) === Number(id)
+        );
+
+        if (index !== -1) {
+            AppStore.planner[index] = {
+                id: Number(updatedTask.id),
+                title: updatedTask.title,
+                subject: updatedTask.subject,
+                priority: updatedTask.priority,
+                date: updatedTask.date,
+                completed: Boolean(updatedTask.completed)
+            };
+        }
+
+        this.render();
+
+    } catch (error) {
+        console.error('Error updating planner task:', error);
+        alert('Failed to update study goal. Please make sure the Java backend is running.');
+    }
+},
+    
+    async deleteTask(id) {
+    try {
+        const response = await fetch(`http://localhost:8080/api/planner/${id}`, {
+            method: 'DELETE'
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to delete planner task');
+        }
+
+        AppStore.planner = AppStore.planner.filter(
+            task => Number(task.id) !== Number(id)
+        );
+
+        this.render();
+
+    } catch (error) {
+        console.error('Error deleting planner task:', error);
+        alert('Failed to delete study goal. Please make sure the Java backend is running.');
+    }
+},
+    
+    async addTask() {
+    if (!window.isUserPremium()) {
+        const activeTasksCount = AppStore.planner.filter(t => !t.completed).length;
+
+        if (activeTasksCount >= 5) {
+            alert("Study Goal Limit Reached: Free accounts are limited to 5 active study goals. Please upgrade to Premium for unlimited goals!");
+            document.getElementById('premium-modal').classList.add('active');
+            return;
+        }
+    }
+
+    const title = this.inputTitle.value.trim();
+    const subject = this.selectSubject.value;
+    const priority = this.selectPriority.value;
+    const date = this.inputDate.value;
+
+    if (!title) {
+        alert("Please enter a study goal.");
+        return;
+    }
+
+    const taskData = {
+        title: title,
+        subject: subject,
+        priority: priority,
+        date: date,
+        completed: false
+    };
+
+    try {
+        const response = await fetch('http://localhost:8080/api/planner', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(taskData)
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to create planner task');
+        }
+
+        const savedTask = await response.json();
+
+        AppStore.planner.push({
+            id: Number(savedTask.id),
+            title: savedTask.title,
+            subject: savedTask.subject,
+            priority: savedTask.priority,
+            date: savedTask.date,
+            completed: Boolean(savedTask.completed)
+        });
+
+        this.render();
+
+        // Reset form
         this.inputTitle.value = "";
+
         if (this.selectSubject.options.length > 0) {
             this.selectSubject.selectedIndex = 0;
         } else {
             this.selectSubject.value = "Other";
         }
+
         this.selectPriority.value = "medium";
         this.setDefaultDate();
+
+    } catch (error) {
+        console.error('Error creating planner task:', error);
+        alert('Failed to save study goal. Please make sure the Java backend is running on port 8080.');
     }
+},
 };
 
 // Initialize component on DOMContentLoaded

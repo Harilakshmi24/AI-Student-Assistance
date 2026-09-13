@@ -3,13 +3,19 @@
    ========================================================================== */
 
 window.FlashcardsManager = {
-    init() {
-        this.cacheElements();
-        this.bindEvents();
-        this.activeCategory = 'All'; // default category
-        this.currentIndex = 0;
-        this.render();
-    },
+   async init() {
+
+    this.cacheElements();
+
+    this.bindEvents();
+
+    this.activeCategory = 'All';
+
+    this.currentIndex = 0;
+
+    await this.loadFromBackend();
+
+},
     
     cacheElements() {
         // Categories panel
@@ -84,9 +90,42 @@ window.FlashcardsManager = {
             this.addFlashcard();
         });
         
-        // Register re-render callback on state change
-        AppStore.registerCallback(() => this.render());
+       
     },
+
+   async loadFromBackend() {
+    try {
+        const response = await fetch(
+            'http://localhost:8080/api/flashcards'
+        );
+
+        if (!response.ok) {
+            throw new Error('Failed to load flashcards');
+        }
+
+        const flashcards = await response.json();
+
+        AppStore.flashcards = flashcards.map(card => ({
+            id: Number(card.id),
+            question: card.question,
+            answer: card.answer,
+            subject: card.subject,
+            status: card.status
+        }));
+
+        this.currentIndex = 0;
+        this.render();
+
+        AppStore.updateGlobalMetrics();
+
+    } catch (error) {
+        console.error('Error loading flashcards:', error);
+
+        alert(
+            'Could not connect to Java backend. Please make sure Spring Boot is running on port 8080.'
+        );
+    }
+},
     
     render() {
         this.renderCategoriesList();
@@ -230,53 +269,120 @@ window.FlashcardsManager = {
         }
     },
     
-    markMastery(status) {
-        const deck = this.getFilteredDeck();
-        if (deck.length === 0) return;
-        
-        const card = deck[this.currentIndex];
-        
-        // Update state
-        const globalIdx = AppStore.flashcards.findIndex(fc => fc.id === card.id);
-        if (globalIdx !== -1) {
-            AppStore.flashcards[globalIdx].status = status;
-            AppStore.notifyChange();
+   async markMastery(status) {
+    const deck = this.getFilteredDeck();
+
+    if (deck.length === 0) return;
+
+    const card = deck[this.currentIndex];
+
+    try {
+        const response = await fetch(
+            `http://localhost:8080/api/flashcards/${card.id}`,
+            {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    question: card.question,
+                    answer: card.answer,
+                    subject: card.subject,
+                    status: status
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error('Failed to update flashcard');
         }
-        
-        // Transition animation helper: automatically load next card after short delay
+
+        const updatedCard = await response.json();
+
+        const globalIdx = AppStore.flashcards.findIndex(
+            fc => Number(fc.id) === Number(card.id)
+        );
+
+        if (globalIdx !== -1) {
+            AppStore.flashcards[globalIdx] = updatedCard;
+        }
+
+        this.render();
+
         setTimeout(() => {
             this.navigate(1);
         }, 150);
-    },
+
+    } catch (error) {
+        console.error('Error updating flashcard:', error);
+
+        alert(
+            'Failed to update flashcard. Please make sure the Java backend is running.'
+        );
+    }
+},
     
-    addFlashcard() {
-        const subject = this.selectSubject.value;
-        const question = this.textQuestion.value.trim();
-        const answer = this.textAnswer.value.trim();
-        
-        const newCard = {
-            id: 'fc_' + Date.now(),
-            question,
-            answer,
-            subject,
-            status: 'learning'
-        };
-        
-        AppStore.flashcards.push(newCard);
-        
-        // Automatically switch view deck category to newly created card subject if not All
-        if (this.activeCategory !== 'All' && this.activeCategory !== subject) {
+    async addFlashcard() {
+    const subject = this.selectSubject.value;
+    const question = this.textQuestion.value.trim();
+    const answer = this.textAnswer.value.trim();
+
+    if (!question || !answer) {
+        alert('Please enter both question and answer.');
+        return;
+    }
+
+    const cardData = {
+        question: question,
+        answer: answer,
+        subject: subject,
+        status: 'learning'
+    };
+
+    try {
+        const response = await fetch(
+            'http://localhost:8080/api/flashcards',
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(cardData)
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error('Failed to create flashcard');
+        }
+
+        const savedCard = await response.json();
+
+        AppStore.flashcards.push(savedCard);
+
+        if (
+            this.activeCategory !== 'All' &&
+            this.activeCategory !== subject
+        ) {
             this.activeCategory = subject;
         }
-        
-        this.currentIndex = this.getFilteredDeck().length - 1; // target the newly added card
-        this.cardWrapper.classList.remove('flipped');
-        
-        AppStore.notifyChange();
-        this.modal.classList.remove('active');
-    }
-};
 
+        this.currentIndex = this.getFilteredDeck().length - 1;
+
+        this.cardWrapper.classList.remove('flipped');
+
+        this.render();
+
+        this.modal.classList.remove('active');
+
+    } catch (error) {
+        console.error('Error creating flashcard:', error);
+
+        alert(
+            'Failed to save flashcard. Please make sure the Java backend is running on port 8080.'
+        );
+    }
+}
+};
 // Initialize component on DOMContentLoaded
 document.addEventListener('DOMContentLoaded', () => {
     window.FlashcardsManager.init();

@@ -3,11 +3,12 @@
    ========================================================================= */
 
 window.NotesManager = {
-    init() {
-        this.cacheElements();
-        this.bindEvents();
-        this.render();
-    },
+   async init() {
+    this.cacheElements();
+    this.bindEvents();
+    this.render();
+    await this.loadFromBackend();
+},
     
     cacheElements() {
         this.notesGrid = document.getElementById('notes-grid-container');
@@ -76,6 +77,35 @@ window.NotesManager = {
         // Register re-render callback on state change
         AppStore.registerCallback(() => this.render());
     },
+
+    async loadFromBackend() {
+    try {
+        const response = await fetch('http://localhost:8080/api/notes');
+
+        if (!response.ok) {
+            throw new Error('Failed to load notes');
+        }
+
+        const notes = await response.json();
+
+        AppStore.notes = notes.map(note => ({
+            ...note,
+            tags: note.tags
+                ? note.tags
+                    .split(',')
+                    .map(tag => tag.trim())
+                    .filter(tag => tag.length > 0)
+                : []
+        }));
+
+        AppStore.updateGlobalMetrics();
+        this.render();
+
+    } catch (error) {
+        console.error('Error loading notes from backend:', error);
+        alert('Could not connect to Java backend. Please make sure Spring Boot is running on port 8080.');
+    }
+},
     
     render() {
         this.notesGrid.innerHTML = '';
@@ -202,58 +232,127 @@ window.NotesManager = {
         lucide.createIcons();
     },
     
-    deleteNote(id) {
-        if (confirm("Are you sure you want to delete this note? This action cannot be undone.")) {
-            AppStore.notes = AppStore.notes.filter(n => n.id !== id);
-            AppStore.notifyChange();
+    async deleteNote(id) {
+    if (!confirm("Are you sure you want to delete this note? This action cannot be undone.")) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`http://localhost:8080/api/notes/${id}`, {
+            method: 'DELETE'
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to delete note');
         }
-    },
+
+        AppStore.notes = AppStore.notes.filter(
+            note => Number(note.id) !== Number(id)
+        );
+
+        AppStore.updateGlobalMetrics();
+        this.render();
+
+    } catch (error) {
+        console.error('Error deleting note:', error);
+        alert('Failed to delete note. Please make sure the Java backend is running.');
+    }
+},
     
-    saveNote() {
-        const id = this.inputEditId.value;
-        const title = this.inputTitle.value.trim();
-        const subject = this.selectSubject.value;
-        const rawTags = this.inputTags.value;
-        const content = this.textContent.value;
-        
-        // Clean tags string to arrays
-        const tags = rawTags
-            .split(',')
-            .map(t => t.trim().toLowerCase())
-            .filter(t => t.length > 0);
-            
+    async saveNote() {
+    const id = this.inputEditId.value;
+    const title = this.inputTitle.value.trim();
+    const subject = this.selectSubject.value;
+    const rawTags = this.inputTags.value;
+    const content = this.textContent.value;
+
+    const tags = rawTags
+        .split(',')
+        .map(t => t.trim().toLowerCase())
+        .filter(t => t.length > 0);
+
+    const noteData = {
+        title: title,
+        subject: subject,
+        content: content,
+        tags: tags.join(','),
+        date: new Date().toLocaleDateString()
+    };
+
+    try {
+        let response;
+
+        // UPDATE
         if (id) {
-            // Update Existing Note
-            const noteIdx = AppStore.notes.findIndex(n => n.id === id);
-            if (noteIdx !== -1) {
-                AppStore.notes[noteIdx] = {
-                    ...AppStore.notes[noteIdx],
-                    title,
-                    subject,
-                    content,
-                    tags,
-                    date: new Date().toLocaleDateString()
-                };
-            }
-        } else {
-            // Create New Note
-            const newNote = {
-                id: 'n_' + Date.now(),
-                title,
-                subject,
-                content,
-                tags,
-                date: new Date().toLocaleDateString()
-            };
-            AppStore.notes.unshift(newNote); // Add to beginning
+            response = await fetch(
+                `http://localhost:8080/api/notes/${id}`,
+                {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(noteData)
+                }
+            );
         }
-        
-        // Sync and notify
-        AppStore.notifyChange();
-        
-        // Close modal
+
+        // CREATE
+        else {
+            response = await fetch(
+                'http://localhost:8080/api/notes',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(noteData)
+                }
+            );
+        }
+
+        if (!response.ok) {
+            throw new Error('Failed to save note');
+        }
+
+        const savedNote = await response.json();
+
+        // Convert backend tags string to frontend array
+        savedNote.tags = savedNote.tags
+            ? savedNote.tags
+                .split(',')
+                .map(tag => tag.trim())
+                .filter(tag => tag.length > 0)
+            : [];
+
+        // UPDATE existing note in AppStore
+        if (id) {
+            const index = AppStore.notes.findIndex(
+                note => Number(note.id) === Number(id)
+            );
+
+            if (index !== -1) {
+                AppStore.notes[index] = savedNote;
+            }
+        }
+
+        // CREATE new note in AppStore
+        else {
+            AppStore.notes.unshift(savedNote);
+        }
+
+        AppStore.updateGlobalMetrics();
+        this.render();
+
         this.noteModal.classList.remove('active');
-    },
+
+    } catch (error) {
+        console.error('Error saving note:', error);
+
+        alert(
+            'Failed to save note. Please make sure the Java backend is running on port 8080.'
+        );
+    }
+},
 
     copyNote() {
         if (!window.isUserPremium()) {

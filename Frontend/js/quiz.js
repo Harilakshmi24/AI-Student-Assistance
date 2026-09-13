@@ -199,12 +199,40 @@ window.QuizManager = {
     ],
     
     init() {
-        this.cacheElements();
-        this.bindEvents();
-        this.loadCustomQuizzes();
-        this.resetState();
+    this.cacheElements();
+    this.bindEvents();
+    this.loadCustomQuizzes();
+    this.resetState();
+    this.loadScoresFromBackend();
+    this.render();
+},
+
+async loadScoresFromBackend() {
+    try {
+        const response = await fetch('http://localhost:8080/api/quiz-scores');
+
+        if (!response.ok) {
+            throw new Error('Failed to load quiz scores');
+        }
+
+        const scores = await response.json();
+
+        AppStore.quizScores = scores.map(score => ({
+            id: Number(score.id),
+            title: score.title,
+            score: score.score,
+            total: score.total,
+            percentage: Number(score.percentage),
+            date: score.date
+        }));
+
+        AppStore.updateGlobalMetrics();
         this.render();
-    },
+
+    } catch (error) {
+        console.error('Error loading quiz scores:', error);
+    }
+},
     
     cacheElements() {
         // Screens
@@ -539,24 +567,52 @@ window.QuizManager = {
         }
     },
     
-    finishQuiz() {
+   async finishQuiz() {
         if (this.timerInterval) clearInterval(this.timerInterval);
         
         const quiz = this.currentActiveQuiz;
         const total = quiz.questions.length;
         const pct = Math.round((this.score / total) * 100);
         
-        // Save score to AppStore
-        const newRecord = {
-            id: 'qs_' + Date.now(),
-            title: quiz.title,
-            score: this.score,
-            total: total,
-            percentage: pct,
-            date: new Date().toLocaleDateString()
-        };
-        AppStore.quizScores.push(newRecord);
-        AppStore.notifyChange(); // sync localStorage and Dashboard stats
+        // Save score to Java backend
+const scoreData = {
+    title: quiz.title,
+    score: this.score,
+    total: total,
+    percentage: pct,
+    date: new Date().toISOString().split('T')[0]
+};
+
+try {
+    const response = await fetch('http://localhost:8080/api/quiz-scores', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(scoreData)
+    });
+
+    if (!response.ok) {
+        throw new Error('Failed to save quiz score');
+    }
+
+    const savedScore = await response.json();
+
+    AppStore.quizScores.push({
+        id: Number(savedScore.id),
+        title: savedScore.title,
+        score: savedScore.score,
+        total: savedScore.total,
+        percentage: savedScore.percentage,
+        date: savedScore.date
+    });
+
+    console.log('Quiz score saved to MySQL:', savedScore);
+
+} catch (error) {
+    console.error('Error saving quiz score:', error);
+    alert('Quiz completed, but the score could not be saved to the Java backend.');
+}
         
         // Render Results
         this.resTitle.textContent = quiz.title;
